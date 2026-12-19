@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DoceCusto — Precificação Artesanal</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans e Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Ícones Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FFF9F5',
+            surface: '#FFFFFF',
+            blush: '#F7E7E1',
+            terracotta: '#C86D51',
+            'terracotta-dark': '#A8563C',
+            caramel: '#D99B66',
+            cocoa: '#4A312C',
+            'cocoa-muted': '#7D6059',
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            serif: ['"Playfair Display"', 'serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FFF9F5;
+      color: #4A312C;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    /* Customização sutil da barra de rolagem */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FFF9F5;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #E2CEC6;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #C86D51;
+    }
+    /* Estilo do Slider de Margem */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      background: #F0DCD4;
+      height: 0.5rem;
+      border-radius: 9999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -6px;
+      background-color: #C86D51;
+      height: 1.25rem;
+      width: 1.25rem;
+      border-radius: 9999px;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(74, 49, 44, 0.25);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    /* Estilos de impressão para Ficha Técnica */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-full {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .card-print {
+        box-shadow: none !important;
+        border: 1px solid #E5D5CE !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Container de Notificação (Toast) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print pointer-events-none"></div>
+
+  <!-- Modal de Confirmação Customizado (sem alert/confirm nativos) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-cocoa/40 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 border border-blush transform transition-all">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center text-red-600">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h3 id="confirm-title" class="font-serif text-lg font-bold text-cocoa">Confirmar ação</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-cocoa-muted mb-6">Tem certeza que deseja continuar?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-cocoa-muted hover:bg-blush/60 transition">
+          Cancelar
+        </button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 text-white hover:bg-red-700 transition shadow-sm">
+          Excluir
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cabeçalho Principal -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-blush sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-xl text-cocoa hover:bg-blush/60 transition" aria-label="Abrir receitas">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-terracotta to-caramel flex items-center justify-center text-white shadow-sm">
+          <i data-lucide="cake-slice" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="font-serif text-xl font-bold text-cocoa leading-tight">DoceCusto</h1>
+          <p class="text-[11px] text-cocoa-muted font-medium hidden sm:block">Precificação artesanal para sua doceria</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span class="hidden md:inline-flex items-center gap-1.5 text-xs text-cocoa-muted bg-cream px-3 py-1.5 rounded-full border border-blush">
+          <i data-lucide="cloud-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+          Salvo automaticamente
+        </span>
+        <button id="btn-copy-summary" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-cocoa bg-blush/70 hover:bg-blush transition" title="Copiar resumo da ficha técnica">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Copiar Resumo</span>
+        </button>
+        <button id="btn-print" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-terracotta hover:bg-terracotta-dark transition shadow-sm" title="Imprimir ficha técnica">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Imprimir</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Layout Principal -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="flex flex-col lg:flex-row gap-6 items-start">
+
+      <!-- Barra Lateral: Lista de Doces -->
+      <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-80 bg-white lg:bg-transparent lg:static lg:w-72 xl:w-80 flex-shrink-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shadow-2xl lg:shadow-none no-print flex flex-col max-h-screen lg:max-h-[calc(100vh-7rem)] lg:sticky lg:top-24">
+        <div class="bg-white rounded-none lg:rounded-3xl border-r lg:border border-blush shadow-sm p-4 flex flex-col h-full">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="font-serif text-lg font-bold text-cocoa">Meus Doces</h2>
+              <p id="recipe-count" class="text-xs text-cocoa-muted">2 receitas cadastradas</p>
+            </div>
+            <button id="close-sidebar-btn" class="lg:hidden p-1.5 rounded-lg text-cocoa-muted hover:bg-blush/60">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <button id="btn-new-recipe" class="w-full mb-4 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-terracotta text-white font-semibold text-sm hover:bg-terracotta-dark transition shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            Novo Doce
+          </button>
+
+          <!-- Busca rápida -->
+          <div class="relative mb-3">
+            <i data-lucide="search" class="w-4 h-4 text-cocoa-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="search-recipes" type="text" placeholder="Buscar doce..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl bg-cream border border-blush focus:outline-none focus:ring-2 focus:ring-terracotta/30 focus:border-terracotta transition" />
+          </div>
+
+          <!-- Lista de Receitas -->
+          <div id="recipes-list" class="flex-1 overflow-y-auto space-y-2 pr-1">
+            <!-- Renderizado via JS -->
+          </div>
+        </div>
+      </aside>
+
+      <!-- Overlay mobile para sidebar -->
+      <div id="sidebar-overlay" class="fixed inset-0 bg-cocoa/30 backdrop-blur-[2px] z-30 hidden lg:hidden no-print"></div>
+
+      <!-- Área Principal de Edição e Resultados -->
+      <main id="main-content" class="flex-1 w-full min-w-0 space-y-6 print-full">
+        <!-- Renderizado dinamicamente via JS -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Rodapé discreto -->
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-cocoa-muted no-print">
+    Feito com carinho para confeiteiras e doceiros • Todos os dados ficam salvos apenas no seu navegador.
+  </footer>
+
+  <script>
+    // =========================================================================
+    // Estado Inicial e Dados de Exemplo
+    // =========================================================================
+    const STORAGE_KEY = 'docecusto_recipes_v1';
+
+    const generateId = () => 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+
+    const DEFAULT_RECIPES = [
+      {
+        id: 'exemplo_brigadeiro',
+        name: 'Brigadeiro Gourmet Tradicional',
+        category: 'Brigadeiros',
+        yield: 25,
+        marginPercent: 150,
+        manualPrice: '',
+        ingredients: [
+          { id: generateId(), name: 'Leite condensado', packagePrice: 6.50, packageQty: 395, unit: 'g', usedQty: 395 },
+          { id: generateId(), name: 'Creme de leite', packagePrice: 3.49, packageQty: 200, unit: 'g', usedQty: 200 },
+          { id: generateId(), name: 'Chocolate em pó 50% cacau', packagePrice: 24.90, packageQty: 500, unit: 'g', usedQty: 40 },
+          { id: generateId(), name: 'Manteiga sem sal', packagePrice: 11.90, packageQty: 200, unit: 'g', usedQty: 20 },
+          { id: generateId(), name: 'Granulado belga (confeito)', packagePrice: 38.00, packageQty: 400, unit: 'g', usedQty: 120 },
+        ],
+        extras: [
+          { id: generateId(), name: 'Forminhas nº 4 (pacote c/ 25)', value: 3.50 },
+          { id: generateId(), name: 'Gás e energia', value: 2.00 },
+        ],
+      },
+      {
+        id: 'exemplo_brownie',
+        name: 'Brownie Recheado de Doce de Leite',
+        category: 'Brownies',
+        yield: 12,
+        marginPercent: 120,
+        manualPrice: '',
+        ingredients: [
+          { id: generateId(), name: 'Chocolate meio amargo', packagePrice: 34.00, packageQty: 1000, unit: 'g', usedQty: 250 },
+          { id: generateId(), name: 'Manteiga sem sal', packagePrice: 11.90, packageQty: 200, unit: 'g', usedQty: 150 },
+          { id: generateId(), name: 'Ovos (bandeja c/ 12)', packagePrice: 12.00, packageQty: 12, unit: 'un', usedQty: 4 },
+          { id: generateId(), name: 'Açúcar refinado', packagePrice: 5.20, packageQty: 1000, unit: 'g', usedQty: 220 },
+          { id: generateId(), name: 'Farinha de trigo', packagePrice: 5.80, packageQty: 1000, unit: 'g', usedQty: 140 },
+          { id: generateId(), name: 'Doce de leite (recheio)', packagePrice: 16.90, packageQty: 400, unit: 'g', usedQty: 300 },
+        ],
+        extras: [
+          { id: generateId(), name: 'Embalagem individual + adesivo', value: 8.40 },
+          { id: generateId(), name: 'Forno (gás/energia)', value: 3.20 },
+        ],
+      },
+    ];
+
+    let recipes = [];
+    let activeRecipeId = null;
+    let searchQuery = '';
+    let confirmCallback = null;
+
+    // =========================================================================
+    // Utilitários de Formatação e Cálculo
+    // =========================================================================
+    const formatBRL = (value) => {
+      const num = Number(value) || 0;
+      return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    };
+
+    const calcIngredientCost = (ing) => {
+      const price = parseFloat(ing.packagePrice) || 0;
+      const pkgQty = parseFloat(ing.packageQty) || 0;
+      const usedQty = parseFloat(ing.usedQty) || 0;
+      if (pkgQty <= 0) return 0;
+      return (price / pkgQty) * usedQty;
+    };
+
+    const calcRecipeTotals = (recipe) => {
+      const ingredientsTotal = (recipe.ingredients || []).reduce((sum, ing) => sum + calcIngredientCost(ing), 0);
+      const extrasTotal = (recipe.extras || []).reduce((sum, ext) => sum + (parseFloat(ext.value) || 0), 0);
+      const totalCost = ingredientsTotal + extrasTotal;
+      const yieldQty = Math.max(1, parseFloat(recipe.yield) || 1);
+      const unitCost = totalCost / yieldQty;
+
+      const marginPercent = parseFloat(recipe.marginPercent) || 0;
+      // Markup sobre o custo: Preço = Custo * (1 + margem/100)
+      const suggestedUnitPrice = unitCost * (1 + marginPercent / 100);
+      const suggestedProfitPerUnit = suggestedUnitPrice - unitCost;
+      const suggestedTotalProfit = suggestedProfitPerUnit * yieldQty;
+
+      const hasManualPrice = recipe.manualPrice !== '' && recipe.manualPrice !== null && !isNaN(parseFloat(recipe.manualPrice)) && parseFloat(recipe.manualPrice) > 0;
+      const manualPrice = hasManualPrice ? parseFloat(recipe.manualPrice) : 0;
+      const manualProfitPerUnit = hasManualPrice ? manualPrice - unitCost : 0;
+      const manualTotalProfit = manualProfitPerUnit * yieldQty;
+      const manualMarkupPercent = hasManualPrice && unitCost > 0 ? ((manualPrice - unitCost) / unitCost) * 100 : 0;
+
+      return {
+        ingredientsTotal,
+        extrasTotal,
+        totalCost,
+        yieldQty,
+        unitCost,
+        marginPercent,
+        suggestedUnitPrice,
+        suggestedProfitPerUnit,
+        suggestedTotalProfit,
+        hasManualPrice,
+        manualPrice,
+        manualProfitPerUnit,
+        manualTotalProfit,
+        manualMarkupPercent,
+      };
+    };
+
+    const saveToStorage = () => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ recipes, activeRecipeId }));
+      } catch (e) {
+        console.error('Erro ao salvar no localStorage:', e);
+      }
+    };
+
+    const loadFromStorage = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.recipes) && parsed.recipes.length > 0) {
+            recipes = parsed.recipes;
+            activeRecipeId = parsed.activeRecipeId || recipes[0].id;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Erro ao ler localStorage:', e);
+      }
+      recipes = JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+      activeRecipeId = recipes[0].id;
+      saveToStorage();
+    };
+
+    const getActiveRecipe = () => recipes.find((r) => r.id === activeRecipeId) || recipes[0] || null;
+
+    // =========================================================================
+    // Toast e Modal de Confirmação
+    // =========================================================================
+    const showToast = (message, type = 'success') => {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'success'
+        ? 'bg-cocoa text-white'
+        : type === 'error'
+          ? 'bg-red-600 text-white'
+          : 'bg-terracotta text-white';
+
+      toast.className = `${colors} px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 pointer-events-auto transform transition-all duration-300 translate-y-4 opacity-0`;
+      toast.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle-2' : 'info'}" class="w-4 h-4"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      lucide.createIcons({ root: toast });
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-4', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    };
+
+    const openConfirmModal = (title, message, onConfirm) => {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    const closeConfirmModal = () => {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    };
+
+    // =========================================================================
+    // Renderização da Barra Lateral
+    // =========================================================================
+    const renderSidebar = () => {
+      const listEl = document.getElementById('recipes-list');
+      const countEl = document.getElementById('recipe-count');
+      countEl.textContent = `${recipes.length} ${recipes.length === 1 ? 'receita cadastrada' : 'receitas cadastradas'}`;
+
+      const filtered = recipes.filter((r) =>
+        r.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (r.category || '').toLowerCase().includes(searchQuery.toLowerCase())
+      );
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-8 px-3 text-cocoa-muted text-sm">
+            <i data-lucide="search-x" class="w-8 h-8 mx-auto mb-2 opacity-40"></i>
+            Nenhum doce encontrado.
+          </div>
+        `;
+        lucide.createIcons({ root: listEl });
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((recipe) => {
+        const isActive = recipe.id === activeRecipeId;
+        const totals = calcRecipeTotals(recipe);
+        const displayPrice = totals.hasManualPrice ? totals.manualPrice : totals.suggestedUnitPrice;
+
+        return `
+          <div
+            data-recipe-id="${recipe.id}"
+            class="recipe-item group relative p-3 rounded-2xl border cursor-pointer transition-all ${
+              isActive
+                ? 'bg-cream border-terracotta/50 shadow-sm'
+                : 'bg-white border-transparent hover:bg-cream/60 hover:border-blush'
+            }"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-bold text-cocoa truncate ${isActive ? 'text-terracotta-dark' : ''}">
+                  ${escapeHtml(recipe.name || 'Sem nome')}
+                </h3>
+                <p class="text-[11px] text-cocoa-muted mt-0.5 flex items-center gap-1.5">
+                  <span>${totals.yieldQty} un</span>
+                  <span>•</span>
+                  <span>Custo: ${formatBRL(totals.unitCost)}</span>
+                </p>
+              </div>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full ${isActive ? 'bg-terracotta text-white' : 'bg-blush/70 text-cocoa'}">
+                ${formatBRL(displayPrice)}
+              </span>
+            </div>
+
+            <div class="flex items-center justify-end gap-1 mt-2 pt-2 border-t border-blush/60 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
+              <button
+                data-action="duplicate"
+                data-id="${recipe.id}"
+                class="p-1.5 rounded-lg text-cocoa-muted hover:text-terracotta hover:bg-blush/60 transition text-xs flex items-center gap-1"
+                title="Duplicar receita"
+              >
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span class="text-[11px]">Duplicar</span>
+              </button>
+              <button
+                data-action="delete"
+                data-id="${recipe.id}"
+                class="p-1.5 rounded-lg text-cocoa-muted hover:text-red-600 hover:bg-red-50 transition text-xs flex items-center gap-1"
+                title="Excluir receita"
+              >
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span class="text-[11px]">Excluir</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Eventos de seleção, duplicação e exclusão
+      listEl.querySelectorAll('.recipe-item').forEach((item) => {
+        item.addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          activeRecipeId = item.dataset.recipeId;
+          saveToStorage();
+          renderSidebar();
+          renderMainContent();
+          closeMobileSidebar();
+        });
+      });
+
+      listEl.querySelectorAll('button[data-action="duplicate"]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          duplicateRecipe(btn.dataset.id);
+        });
+      });
+
+      listEl.querySelectorAll('button[data-action="delete"]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          confirmDeleteRecipe(btn.dataset.id);
+        });
+      });
+
+      lucide.createIcons({ root: listEl });
+    };
+
+    // =========================================================================
+    // Renderização do Conteúdo Principal
+    // =========================================================================
+    const escapeHtml = (str) => {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    };
+
+    const renderMainContent = () => {
+      const main = document.getElementById('main-content');
+      const recipe = getActiveRecipe();
+
+      if (!recipe) {
+        main.innerHTML = `
+          <div class="bg-white rounded-3xl border border-blush p-12 text-center shadow-sm">
+            <div class="w-16 h-16 rounded-2xl bg-blush/60 text-terracotta mx-auto flex items-center justify-center mb-4">
+              <i data-lucide="cake" class="w-8 h-8"></i>
+            </div>
+            <h2 class="font-serif text-2xl font-bold text-cocoa mb-2">Nenhum doce selecionado</h2>
+            <p class="text-sm text-cocoa-muted mb-6">Crie seu primeiro doce para começar a calcular custos e lucro facilmente.</p>
+            <button onclick="createNewRecipe()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-terracotta text-white font-semibold hover:bg-terracotta-dark transition">
+              <i data-lucide="plus" class="w-4 h-4"></i> Criar Primeiro Doce
+            </button>
+          </div>
+        `;
+        lucide.createIcons({ root: main });
+        return;
+      }
+
+      const totals = calcRecipeTotals(recipe);
+
+      main.innerHTML = `
+        <!-- Cabeçalho da Receita -->
+        <section class="bg-white rounded-3xl border border-blush shadow-sm p-5 sm:p-6 card-print">
+          <div class="flex flex-col sm:flex-row sm:items-end gap-4">
+            <div class="flex-1 min-w-0">
+              <label for="recipe-name-input" class="block text-xs font-semibold uppercase tracking-wider text-cocoa-muted mb-1.5">
+                Nome do Doce / Receita
+              </label>
+              <input
+                id="recipe-name-input"
+                type="text"
+                value="${escapeHtml(recipe.name)}"
+                placeholder="Ex: Brigadeiro Gourmet de Ninho"
+                class="w-full font-serif text-2xl sm:text-3xl font-bold text-cocoa bg-transparent border-b-2 border-blush focus:border-terracotta focus:outline-none pb-1 transition"
+              />
+            </div>
+
+            <div class="flex items-end gap-3 flex-shrink-0">
+              <div class="w-36 sm:w-40">
+                <label for="recipe-category-input" class="block text-xs font-semibold uppercase tracking-wider text-cocoa-muted mb-1.5">
+                  Categoria
+                </label>
+                <input
+                  id="recipe-category-input"
+                  type="text"
+                  value="${escapeHtml(recipe.category || '')}"
+                  placeholder="Ex: Brigadeiros"
+                  class="w-full px-3 py-2 text-sm rounded-xl bg-cream border border-blush focus:outline-none focus:ring-2 focus:ring-terracotta/30 focus:border-terracotta"
+                />
+              </div>
+              <div class="w-32 sm:w-36">
+                <label for="recipe-yield-input" class="block text-xs font-semibold uppercase tracking-wider text-cocoa-muted mb-1.5">
+                  Rendimento (un)
+                </label>
+                <input
+                  id="recipe-yield-input"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value="${recipe.yield}"
+                  class="w-full px-3 py-2 text-sm font-bold text-cocoa rounded-xl bg-cream border border-blush focus:outline-none focus:ring-2 focus:ring-terracotta/30 focus:border-terracotta text-center"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Cards de Resumo de Custos (Destaque) -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white rounded-3xl border border-blush shadow-sm p-5 card-print">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-cocoa-muted">Custo Total</span>
+              <span class="w-8 h-8 rounded-xl bg-blush/70 text-terracotta flex items-center justify-center">
+                <i data-lucide="receipt" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <p id="kpi-total-cost" class="text-2xl font-bold text-cocoa">${formatBRL(totals.totalCost)}</p>
+            <p class="text-xs text-cocoa-muted mt-1">
+              Ingr: <span id="kpi-ing-cost">${formatBRL(totals.ingredientsTotal)}</span> • Extras: <span id="kpi-ext-cost">${formatBRL(totals.extrasTotal)}</span>
+            </p>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-blush shadow-sm p-5 card-print">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-cocoa-muted">Custo / Unidade</span>
+              <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i data-lucide="coins" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <p id="kpi-unit-cost" class="text-2xl font-bold text-cocoa">${formatBRL(totals.unitCost)}</p>
+            <p class="text-xs text-cocoa-muted mt-1">Baseado em <span id="kpi-yield">${totals.yieldQty}</span> unidade(s)</p>
+          </div>
+
+          <div class="bg-gradient-to-br from-terracotta to-terracotta-dark text-white rounded-3xl shadow-md p-5 card-print">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-white/80">Venda Sugerida</span>
+              <span class="w-8 h-8 rounded-xl bg-white/20 text-white flex items-center justify-center">
+                <i data-lucide="tag" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <p id="kpi-suggested-price" class="text-2xl font-bold">${formatBRL(totals.suggestedUnitPrice)}</p>
+            <p class="text-xs text-white/80 mt-1">Margem/Markup de <span id="kpi-margin-label">${totals.marginPercent}%</span></p>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-emerald-200 shadow-sm p-5 card-print">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Lucro Total</span>
+              <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="trending-up" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <p id="kpi-total-profit" class="text-2xl font-bold text-emerald-700">${formatBRL(totals.hasManualPrice ? totals.manualTotalProfit : totals.suggestedTotalProfit)}</p>
+            <p class="text-xs text-cocoa-muted mt-1">Lucro/un: <span id="kpi-unit-profit" class="font-semibold text-emerald-700">${formatBRL(totals.hasManualPrice ? totals.manualProfitPerUnit : totals.suggestedProfitPerUnit)}</span></p>
+          </div>
+        </section>
+
+        <!-- Seção de Ingredientes -->
+        <section class="bg-white rounded-3xl border border-blush shadow-sm p-5 sm:p-6 card-print">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="font-serif text-xl font-bold text-cocoa flex items-center gap-2">
+                <i data-lucide="shopping-basket" class="w-5 h-5 text-terracotta"></i>
+                Ingredientes da Receita
+              </h2>
+              <p class="text-xs text-cocoa-muted">O custo proporcional é calculado automaticamente com base na embalagem.</p>
+            </div>
+            <button id="btn-add-ingredient" class="no-print inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-blush/80 hover:bg-blush text-cocoa font-semibold text-sm transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              Adicionar Ingrediente
+            </button>
+          </div>
+
+          <div class="overflow-x-auto -mx-2 px-2">
+            <table class="w-full text-left border-collapse min-w-[680px]">
+              <thead>
+                <tr class="text-[11px] uppercase tracking-wider text-cocoa-muted border-b border-blush">
+                  <th class="py-2.5 pr-2 font-semibold">Ingrediente</th>
+                  <th class="py-2.5 px-2 font-semibold w-28">Preço Emb. (R$)</th>
+                  <th class="py-2.5 px-2 font-semibold w-24">Qtd. Emb.</th>
+                  <th class="py-2.5 px-2 font-semibold w-20">Unid.</th>
+                  <th class="py-2.5 px-2 font-semibold w-28">Qtd. Usada</th>
+                  <th class="py-2.5 px-2 font-semibold w-28 text-right">Custo na Receita</th>
+                  <th class="py-2.5 pl-2 w-10 no-print"></th>
+                </tr>
+              </thead>
+              <tbody id="ingredients-tbody" class="divide-y divide-blush/50 text-sm">
+                <!-- Renderizado via JS -->
+              </tbody>
+              <tfoot>
+                <tr class="border-t-2 border-blush bg-cream/60">
+                  <td colspan="5" class="py-3 px-2 text-right font-semibold text-cocoa text-xs uppercase tracking-wider">Subtotal de Ingredientes</td>
+                  <td id="subtotal-ingredients" class="py-3 px-2 text-right font-bold text-cocoa text-base">${formatBRL(totals.ingredientsTotal)}</td>
+                  <td class="no-print"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+
+        <!-- Custos Extras & Painel de Precificação -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <!-- Custos Extras Fixos -->
+          <section class="bg-white rounded-3xl border border-blush shadow-sm p-5 sm:p-6 flex flex-col card-print">
+            <div class="flex items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="font-serif text-xl font-bold text-cocoa flex items-center gap-2">
+                  <i data-lucide="package" class="w-5 h-5 text-caramel"></i>
+                  Custos Extras
+                </h2>
+                <p class="text-xs text-cocoa-muted">Embalagem, forminhas, gás, energia, etiqueta...</p>
+              </div>
+              <button id="btn-add-extra" class="no-print inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blush/80 hover:bg-blush text-cocoa font-semibold text-xs transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                Adicionar
+              </button>
+            </div>
+
+            <div id="extras-list" class="space-y-2.5 flex-1">
+              <!-- Renderizado via JS -->
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-blush flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-cocoa-muted">Subtotal Extras</span>
+              <span id="subtotal-extras" class="text-base font-bold text-cocoa">${formatBRL(totals.extrasTotal)}</span>
+            </div>
+          </section>
+
+          <!-- Calculadora de Precificação -->
+          <section class="bg-white rounded-3xl border border-blush shadow-sm p-5 sm:p-6 card-print">
+            <h2 class="font-serif text-xl font-bold text-cocoa flex items-center gap-2 mb-1">
+              <i data-lucide="calculator" class="w-5 h-5 text-terracotta"></i>
+              Precificação & Lucro
+            </h2>
+            <p class="text-xs text-cocoa-muted mb-5">Ajuste sua margem de lucro (markup sobre o custo) ou defina um preço manual.</p>
+
+            <!-- Controle de Margem -->
+            <div class="mb-5">
+              <div class="flex items-center justify-between mb-2">
+                <label for="margin-slider" class="text-sm font-semibold text-cocoa">Margem / Markup desejado</label>
+                <div class="flex items-center gap-1 bg-cream border border-blush rounded-xl px-2.5 py-1">
+                  <input id="margin-input" type="number" min="0" max="1000" step="5" value="${recipe.marginPercent}" class="w-14 text-right font-bold text-terracotta bg-transparent focus:outline-none text-sm" />
+                  <span class="text-sm font-bold text-terracotta">%</span>
+                </div>
+              </div>
+              <input id="margin-slider" type="range" min="10" max="400" step="5" value="${Math.min(400, recipe.marginPercent)}" class="w-full" />
+
+              <!-- Atalhos Rápidos -->
+              <div class="flex flex-wrap items-center gap-2 mt-3 no-print">
+                <span class="text-[11px] font-medium text-cocoa-muted mr-1">Atalhos:</span>
+                ${[50, 100, 150, 200, 250].map((val) => `
+                  <button data-markup="${val}" class="markup-preset px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
+                    Number(recipe.marginPercent) === val
+                      ? 'bg-terracotta text-white border-terracotta'
+                      : 'bg-cream text-cocoa border-blush hover:border-terracotta/50'
+                  }">${val}%</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Preço Manual Opcional -->
+            <div class="p-4 rounded-2xl bg-cream border border-blush">
+              <div class="flex items-center justify-between gap-3 mb-2">
+                <label for="manual-price-input" class="text-xs font-semibold uppercase tracking-wider text-cocoa-muted">
+                  Preço Final Manual (Opcional)
+                </label>
+                <button id="btn-clear-manual" class="text-[11px] font-semibold text-terracotta hover:underline no-print ${totals.hasManualPrice ? '' : 'hidden'}">
+                  Usar sugerido
+                </button>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="relative flex-1">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-cocoa-muted">R$</span>
+                  <input
+                    id="manual-price-input"
+                    type="number"
+                    min="0"
+                    step="0.10"
+                    value="${recipe.manualPrice !== '' && recipe.manualPrice !== null ? recipe.manualPrice : ''}"
+                    placeholder="${totals.suggestedUnitPrice.toFixed(2)}"
+                    class="w-full pl-9 pr-3 py-2 text-base font-bold text-cocoa bg-white border border-blush rounded-xl focus:outline-none focus:ring-2 focus:ring-terracotta/30 focus:border-terracotta"
+                  />
+                </div>
+                <div id="manual-feedback" class="text-right min-w-[110px]">
+                  ${renderManualFeedbackHtml(totals)}
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      `;
+
+      renderIngredientsTable(recipe);
+      renderExtrasList(recipe);
+      bindMainEvents(recipe);
+      lucide.createIcons({ root: main });
+    };
+
+    const renderManualFeedbackHtml = (totals) => {
+      if (!totals.hasManualPrice) {
+        return `<span class="text-[11px] text-cocoa-muted leading-tight block">Deixe vazio para usar o sugerido</span>`;
+      }
+      const isProfit = totals.manualProfitPerUnit >= 0;
+      return `
+        <span class="block text-xs font-bold ${isProfit ? 'text-emerald-700' : 'text-red-600'}">
+          ${totals.manualMarkupPercent.toFixed(0)}% de margem
+        </span>
+        <span class="block text-[11px] ${isProfit ? 'text-emerald-600' : 'text-red-500'}">
+          ${isProfit ? 'Lucro' : 'Prejuízo'}: ${formatBRL(totals.manualProfitPerUnit)}/un
+        </span>
+      `;
+    };
+
+    const renderIngredientsTable = (recipe) => {
+      const tbody = document.getElementById('ingredients-tbody');
+      if (!tbody) return;
+
+      if (recipe.ingredients.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-6 text-center text-sm text-cocoa-muted">
+              Nenhum ingrediente adicionado ainda. Clique em <strong>"Adicionar Ingrediente"</strong> para começar.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = recipe.ingredients.map((ing) => {
+        const cost = calcIngredientCost(ing);
+        return `
+          <tr data-ing-id="${ing.id}" class="hover:bg-cream/40 transition">
+            <td class="py-2 pr-2">
+              <input data-field="name" type="text" value="${escapeHtml(ing.name)}" placeholder="Ex: Leite condensado"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-cream/60 border border-transparent hover:border-blush focus:bg-white focus:border-terracotta focus:outline-none text-sm font-medium text-cocoa" />
+            </td>
+            <td class="py-2 px-2">
+              <input data-field="packagePrice" type="number" min="0" step="0.01" value="${ing.packagePrice}"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-cream/60 border border-transparent hover:border-blush focus:bg-white focus:border-terracotta focus:outline-none text-sm text-cocoa" />
+            </td>
+            <td class="py-2 px-2">
+              <input data-field="packageQty" type="number" min="0" step="any" value="${ing.packageQty}"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-cream/60 border border-transparent hover:border-blush focus:bg-white focus:border-terracotta focus:outline-none text-sm text-cocoa" />
+            </td>
+            <td class="py-2 px-2">
+              <select data-field="unit"
+                class="w-full px-2 py-1.5 rounded-lg bg-cream/60 border border-transparent hover:border-blush focus:bg-white focus:border-terracotta focus:outline-none text-sm text-cocoa">
+                ${['g', 'kg', 'ml', 'L', 'un'].map((u) => `<option value="${u}" ${ing.unit === u ? 'selected' : ''}>${u}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-2 px-2">
+              <input data-field="usedQty" type="number" min="0" step="any" value="${ing.usedQty}"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-cream/60 border border-transparent hover:border-blush focus:bg-white focus:border-terracotta focus:outline-none text-sm font-semibold text-cocoa" />
+            </td>
+            <td class="py-2 px-2 text-right font-bold text-terracotta-dark whitespace-nowrap ing-cost-cell">
+              ${formatBRL(cost)}
+            </td>
+            <td class="py-2 pl-2 text-right no-print">
+              <button data-action="remove-ing" class="p-1.5 rounded-lg text-cocoa-muted hover:text-red-600 hover:bg-red-50 transition" title="Remover ingrediente">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('input, select').forEach((input) => {
+        input.addEventListener('input', (e) => {
+          const row = e.target.closest('tr');
+          const ingId = row.dataset.ingId;
+          const field = e.target.dataset.field;
+          const ing = recipe.ingredients.find((item) => item.id === ingId);
+          if (!ing) return;
+
+          ing[field] = ['packagePrice', 'packageQty', 'usedQty'].includes(field)
+            ? (e.target.value === '' ? '' : parseFloat(e.target.value))
+            : e.target.value;
+
+          row.querySelector('.ing-cost-cell').textContent = formatBRL(calcIngredientCost(ing));
+          saveToStorage();
+          updateCalculatedDisplays();
+        });
+      });
+
+      tbody.querySelectorAll('button[data-action="remove-ing"]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ingId = btn.closest('tr').dataset.ingId;
+          recipe.ingredients = recipe.ingredients.filter((i) => i.id !== ingId);
+          saveToStorage();
+          renderIngredientsTable(recipe);
+          updateCalculatedDisplays();
+          lucide.createIcons({ root: tbody });
+        });
+      });
+    };
+
+    const renderExtrasList = (recipe) => {
+      const container = document.getElementById('extras-list');
+      if (!container) return;
+
+      if (recipe.extras.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-6 px-3 rounded-2xl bg-cream/60 border border-dashed border-blush text-xs text-cocoa-muted">
+            Nenhum custo extra adicionado (embalagem, gás, fita...).
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = recipe.extras.map((ext) => `
+        <div data-ext-id="${ext.id}" class="flex items-center gap-2">
+          <input data-field="name" type="text" value="${escapeHtml(ext.name)}" placeholder="Ex: Forminhas, gás..."
+            class="flex-1 px-3 py-2 rounded-xl bg-cream border border-transparent hover:border-blush focus:bg-white focus:border-terracotta focus:outline-none text-sm text-cocoa" />
+          <div class="relative w-28 flex-shrink-0">
+            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-cocoa-muted font-medium">R$</span>
+            <input data-field="value" type="number" min="0" step="0.10" value="${ext.value}"
+              class="w-full pl-8 pr-2.5 py-2 rounded-xl bg-cream border border-transparent hover:border-blush focus:bg-white focus:border-terracotta focus:outline-none text-sm font-semibold text-cocoa text-right" />
+          </div>
+          <button data-action="remove-ext" class="no-print p-2 rounded-xl text-cocoa-muted hover:text-red-600 hover:bg-red-50 transition" title="Remover custo extra">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('input').forEach((input) => {
+        input.addEventListener('input', (e) => {
+          const row = e.target.closest('[data-ext-id]');
+          const ext = recipe.extras.find((item) => item.id === row.dataset.extId);
+          if (!ext) return;
+          const field = e.target.dataset.field;
+          ext[field] = field === 'value' ? (e.target.value === '' ? '' : parseFloat(e.target.value)) : e.target.value;
+          saveToStorage();
+          updateCalculatedDisplays();
+        });
+      });
+
+      container.querySelectorAll('button[data-action="remove-ext"]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const extId = btn.closest('[data-ext-id]').dataset.extId;
+          recipe.extras = recipe.extras.filter((i) => i.id !== extId);
+          saveToStorage();
+          renderExtrasList(recipe);
+          updateCalculatedDisplays();
+          lucide.createIcons({ root: container });
+        });
+      });
+    };
+
+    // Atualiza somente os números exibidos sem recriar os inputs (mantém o foco!)
+    const updateCalculatedDisplays = () => {
+      const recipe = getActiveRecipe();
+      if (!recipe) return;
+      const totals = calcRecipeTotals(recipe);
+
+      const setText = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      };
+
+      setText('kpi-total-cost', formatBRL(totals.totalCost));
+      setText('kpi-ing-cost', formatBRL(totals.ingredientsTotal));
+      setText('kpi-ext-cost', formatBRL(totals.extrasTotal));
+      setText('kpi-unit-cost', formatBRL(totals.unitCost));
+      setText('kpi-yield', totals.yieldQty);
+      setText('kpi-suggested-price', formatBRL(totals.suggestedUnitPrice));
+      setText('kpi-margin-label', `${totals.marginPercent}%`);
+      setText('kpi-total-profit', formatBRL(totals.hasManualPrice ? totals.manualTotalProfit : totals.suggestedTotalProfit));
+      setText('kpi-unit-profit', formatBRL(totals.hasManualPrice ? totals.manualProfitPerUnit : totals.suggestedProfitPerUnit));
+      setText('subtotal-ingredients', formatBRL(totals.ingredientsTotal));
+      setText('subtotal-extras', formatBRL(totals.extrasTotal));
+
+      const manualInput = document.getElementById('manual-price-input');
+      if (manualInput) manualInput.placeholder = totals.suggestedUnitPrice.toFixed(2);
+
+      const manualFeedback = document.getElementById('manual-feedback');
+      if (manualFeedback) manualFeedback.innerHTML = renderManualFeedbackHtml(totals);
+
+      const clearBtn = document.getElementById('btn-clear-manual');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !totals.hasManualPrice);
+
+      // Atualiza estado visual dos atalhos de markup
+      document.querySelectorAll('.markup-preset').forEach((btn) => {
+        const active = Number(btn.dataset.markup) === Number(recipe.marginPercent);
+        btn.className = `markup-preset px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
+          active
+            ? 'bg-terracotta text-white border-terracotta'
+            : 'bg-cream text-cocoa border-blush hover:border-terracotta/50'
+        }`;
+      });
+
+      renderSidebar();
+    };
+
+    const bindMainEvents = (recipe) => {
+      document.getElementById('recipe-name-input').addEventListener('input', (e) => {
+        recipe.name = e.target.value;
+        saveToStorage();
+        renderSidebar();
+      });
+
+      document.getElementById('recipe-category-input').addEventListener('input', (e) => {
+        recipe.category = e.target.value;
+        saveToStorage();
+        renderSidebar();
+      });
+
+      document.getElementById('recipe-yield-input').addEventListener('input', (e) => {
+        recipe.yield = Math.max(1, parseInt(e.target.value, 10) || 1);
+        saveToStorage();
+        updateCalculatedDisplays();
+      });
+
+      document.getElementById('btn-add-ingredient').addEventListener('click', () => {
+        recipe.ingredients.push({
+          id: generateId(),
+          name: '',
+          packagePrice: 0,
+          packageQty: 1000,
+          unit: 'g',
+          usedQty: 0,
+        });
+        saveToStorage();
+        renderIngredientsTable(recipe);
+        updateCalculatedDisplays();
+        const tbody = document.getElementById('ingredients-tbody');
+        lucide.createIcons({ root: tbody });
+        const lastInput = tbody.querySelector('tr:last-child input[data-field="name"]');
+        if (lastInput) lastInput.focus();
+      });
+
+      document.getElementById('btn-add-extra').addEventListener('click', () => {
+        recipe.extras.push({ id: generateId(), name: '', value: 0 });
+        saveToStorage();
+        renderExtrasList(recipe);
+        updateCalculatedDisplays();
+        const container = document.getElementById('extras-list');
+        lucide.createIcons({ root: container });
+        const lastInput = container.querySelector('[data-ext-id]:last-child input[data-field="name"]');
+        if (lastInput) lastInput.focus();
+      });
+
+      const marginSlider = document.getElementById('margin-slider');
+      const marginInput = document.getElementById('margin-input');
+
+      marginSlider.addEventListener('input', (e) => {
+        recipe.marginPercent = parseFloat(e.target.value) || 0;
+        marginInput.value = recipe.marginPercent;
+        saveToStorage();
+        updateCalculatedDisplays();
+      });
+
+      marginInput.addEventListener('input', (e) => {
+        recipe.marginPercent = Math.max(0, parseFloat(e.target.value) || 0);
+        marginSlider.value = Math.min(400, recipe.marginPercent);
+        saveToStorage();
+        updateCalculatedDisplays();
+      });
+
+      document.querySelectorAll('.markup-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          recipe.marginPercent = parseFloat(btn.dataset.markup);
+          marginInput.value = recipe.marginPercent;
+          marginSlider.value = Math.min(400, recipe.marginPercent);
+          saveToStorage();
+          updateCalculatedDisplays();
+        });
+      });
+
+      const manualPriceInput = document.getElementById('manual-price-input');
+      manualPriceInput.addEventListener('input', (e) => {
+        recipe.manualPrice = e.target.value === '' ? '' : parseFloat(e.target.value);
+        saveToStorage();
+        updateCalculatedDisplays();
+      });
+
+      document.getElementById('btn-clear-manual').addEventListener('click', () => {
+        recipe.manualPrice = '';
+        manualPriceInput.value = '';
+        saveToStorage();
+        updateCalculatedDisplays();
+      });
+    };
+
+    // =========================================================================
+    // Ações de Receita (Criar, Duplicar, Excluir, Copiar Resumo)
+    // =========================================================================
+    window.createNewRecipe = () => {
+      const newRecipe = {
+        id: generateId(),
+        name: 'Novo Doce',
+        category: 'Diversos',
+        yield: 10,
+        marginPercent: 100,
+        manualPrice: '',
+        ingredients: [
+          { id: generateId(), name: 'Leite condensado', packagePrice: 6.50, packageQty: 395, unit: 'g', usedQty: 395 },
+        ],
+        extras: [
+          { id: generateId(), name: 'Embalagem', value: 2.00 },
+        ],
+      };
+      recipes.unshift(newRecipe);
+      activeRecipeId = newRecipe.id;
+      saveToStorage();
+      renderSidebar();
+      renderMainContent();
+      closeMobileSidebar();
+      showToast('Nova receita criada!');
+      const nameInput = document.getElementById('recipe-name-input');
+      if (nameInput) nameInput.select();
+    };
+
+    const duplicateRecipe = (id) => {
+      const original = recipes.find((r) => r.id === id);
+      if (!original) return;
+      const copy = JSON.parse(JSON.stringify(original));
+      copy.id = generateId();
+      copy.name = `${original.name} (Cópia)`;
+      copy.ingredients.forEach((i) => { i.id = generateId(); });
+      copy.extras.forEach((e) => { e.id = generateId(); });
+      recipes.unshift(copy);
+      activeRecipeId = copy.id;
+      saveToStorage();
+      renderSidebar();
+      renderMainContent();
+      showToast('Receita duplicada!');
+    };
+
+    const confirmDeleteRecipe = (id) => {
+      const target = recipes.find((r) => r.id === id);
+      if (!target) return;
+      openConfirmModal(
+        'Excluir doce?',
+        `Tem certeza que deseja excluir "${target.name}"? Essa ação não pode ser desfeita.`,
+        () => {
+          recipes = recipes.filter((r) => r.id !== id);
+          if (activeRecipeId === id) {
+            activeRecipeId = recipes[0]?.id || null;
+          }
+          saveToStorage();
+          renderSidebar();
+          renderMainContent();
+          showToast('Receita excluída.', 'info');
+        }
+      );
+    };
+
+    const copySummary = () => {
+      const recipe = getActiveRecipe();
+      if (!recipe) return;
+      const t = calcRecipeTotals(recipe);
+      const finalPrice = t.hasManualPrice ? t.manualPrice : t.suggestedUnitPrice;
+      const finalUnitProfit = t.hasManualPrice ? t.manualProfitPerUnit : t.suggestedProfitPerUnit;
+      const finalTotalProfit = t.hasManualPrice ? t.manualTotalProfit : t.suggestedTotalProfit;
+
+      const lines = [
+        `🍰 *${recipe.name}*`,
+        recipe.category ? `Categoria: ${recipe.category}` : null,
+        `Rendimento: ${t.yieldQty} unidade(s)`,
+        ``,
+        `📋 *Ingredientes:*`,
+        ...recipe.ingredients.map((i) => `• ${i.name || 'Ingrediente'}: ${i.usedQty}${i.unit} = ${formatBRL(calcIngredientCost(i))}`),
+        recipe.extras.length ? `\n📦 *Custos Extras:*` : null,
+        ...recipe.extras.map((e) => `• ${e.name || 'Extra'}: ${formatBRL(e.value)}`),
+        ``,
+        `💰 *Resumo Financeiro:*`,
+        `Custo Total: ${formatBRL(t.totalCost)}`,
+        `Custo por Unidade: ${formatBRL(t.unitCost)}`,
+        `Preço de Venda: ${formatBRL(finalPrice)} / un`,
+        `Lucro por Unidade: ${formatBRL(finalUnitProfit)}`,
+        `Lucro Total da Receita: ${formatBRL(finalTotalProfit)}`,
+      ].filter(Boolean).join('\n');
+
+      const textarea = document.createElement('textarea');
+      textarea.value = lines;
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Resumo copiado! Pronto para colar no WhatsApp.');
+      } catch (err) {
+        showToast('Não foi possível copiar o texto.', 'error');
+      }
+      document.body.removeChild(textarea);
+    };
+
+    // =========================================================================
+    // Sidebar Mobile
+    // =========================================================================
+    const openMobileSidebar = () => {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebar-overlay').classList.remove('hidden');
+    };
+
+    const closeMobileSidebar = () => {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-overlay').classList.add('hidden');
+    };
+
+    // =========================================================================
+    // Inicialização
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadFromStorage();
+      renderSidebar();
+      renderMainContent();
+      lucide.createIcons();
+
+      document.getElementById('btn-new-recipe').addEventListener('click', window.createNewRecipe);
+      document.getElementById('search-recipes').addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderSidebar();
+      });
+
+      document.getElementById('btn-copy-summary').addEventListener('click', copySummary);
+      document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+      document.getElementById('mobile-menu-btn').addEventListener('click', openMobileSidebar);
+      document.getElementById('close-sidebar-btn').addEventListener('click', closeMobileSidebar);
+      document.getElementById('sidebar-overlay').addEventListener('click', closeMobileSidebar);
+
+      document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirmModal);
+      document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+        if (typeof confirmCallback === 'function') confirmCallback();
+        closeConfirmModal();
+      });
+    });
+  </script>
+</body>
+</html>
